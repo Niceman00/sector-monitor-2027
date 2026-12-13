@@ -91,7 +91,7 @@ def _capex(rows):
 def fetch_one(corp_code: str, year: int) -> dict | None:
     for reprt, months, label in REPORTS:
         for fs in ("CFS", "OFS"):
-            r = requests.get(f"{BASE}/fnlttSinglAcntAll.json", timeout=30, params={
+            r = requests.get(f"{BASE}/fnlttSinglAcntAll.json", timeout=20, params={
                 "crtfc_key": _key(), "corp_code": corp_code, "bsns_year": str(year),
                 "reprt_code": reprt, "fs_div": fs})
             js = r.json()
@@ -113,9 +113,12 @@ def fetch_one(corp_code: str, year: int) -> dict | None:
     return None
 
 
-def fetch_financials(codes: list[str], years: list[int], cache_dir: Path) -> pd.DataFrame:
+def fetch_financials(codes: list[str], years: list[int], cache_dir: Path,
+                     have: set | None = None, save=None) -> pd.DataFrame:
+    """have: 이미 연간 확정치가 있는 (code, year) 집합 -> 건너뜀. save: 종목마다 호출되는 중간 저장 함수."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     cmap = load_corp_codes(cache_dir / "corp_codes.csv")
+    have = have or set()
     out = []
     for code in codes:
         cc = cmap.get(code)
@@ -123,6 +126,8 @@ def fetch_financials(codes: list[str], years: list[int], cache_dir: Path) -> pd.
             print(f"  [skip] {code}: DART 고유번호 없음")
             continue
         for y in years:
+            if (code, y) in have:
+                continue
             try:
                 d = fetch_one(cc, y)
             except Exception as e:  # 네트워크 오류 등은 건너뛰고 계속
@@ -130,5 +135,7 @@ def fetch_financials(codes: list[str], years: list[int], cache_dir: Path) -> pd.
                 d = None
             if d:
                 out.append({"code": code, "year": y, **d})
-                print(f"  {code} {y}: 매출 {d['revenue']} / 영업익 {d['op_income']} / CAPEX {d['capex']} ({d['source']})")
+                print(f"  {code} {y}: 매출 {d['revenue']} / 영업익 {d['op_income']} / CAPEX {d['capex']} ({d['source']})", flush=True)
+        if save and out:
+            save(pd.DataFrame(out))
     return pd.DataFrame(out)

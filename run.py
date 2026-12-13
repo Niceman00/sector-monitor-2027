@@ -23,18 +23,29 @@ OUT = ROOT / "output"
 HIST = ROOT / "history"
 
 
-def update_dart(years):
+def update_dart(years, refresh=False):
     from dart import fetch_financials
     uni = pd.read_csv(DATA / "universe.csv", dtype={"code": str})
-    print(f"DART 수집: {len(uni)}종목 x {years}")
-    df = fetch_financials(list(uni.code), years, DATA / "cache")
     p = DATA / "financials_dart.csv"
-    if p.exists() and len(df):
-        old = pd.read_csv(p, dtype={"code": str})
-        df = pd.concat([old, df]).drop_duplicates(["code", "year"], keep="last")
-    if len(df):
+    old = pd.read_csv(p, dtype={"code": str}) if p.exists() else pd.DataFrame(columns=["code", "year", "source"])
+    # 연간 확정치(사업보고서)는 바뀌지 않으므로 다시 받지 않음 -> 정기 실행이 빨라짐
+    have = set() if refresh else {(c, int(y)) for c, y, s in zip(old.code, old.year, old.source) if str(s).startswith("dart_annual")}
+    print(f"DART 수집: {len(uni)}종목 x {years} (이미 있는 연간치 {len(have)}건 건너뜀)", flush=True)
+
+    def save(new):
+        df = pd.concat([old, new]).drop_duplicates(["code", "year"], keep="last")
         df.sort_values(["code", "year"]).to_csv(p, index=False)
-        print(f"저장: {p} ({len(df)}행)")
+
+    df = fetch_financials(list(uni.code), years, DATA / "cache", have=have, save=save)
+    if len(df):
+        save(df)
+        print(f"저장: {p}")
+
+
+def default_years(latest_quarter=False):
+    t = dt.date.today()
+    last = t.year - 1 if t.month >= 4 else t.year - 2  # 사업보고서는 3월 말 공시
+    return [last - 1, last] + ([t.year] if latest_quarter else [])
 
 
 def update_mcap():
@@ -92,12 +103,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dart", action="store_true", help="OpenDART에서 재무데이터 갱신")
     ap.add_argument("--mcap", action="store_true", help="pykrx로 시가총액 갱신")
-    ap.add_argument("--years", type=int, nargs="+")
+    ap.add_argument("--years", type=int, nargs="+", help="기본: 최근 확정 2개 사업연도")
+    ap.add_argument("--latest-quarter", action="store_true", help="올해 분기 누적치(연환산)도 수집")
+    ap.add_argument("--refresh", action="store_true", help="이미 받은 연간치도 다시 수집")
     a = ap.parse_args()
     if a.dart:
-        y = dt.date.today().year
+        yrs = a.years or default_years(a.latest_quarter)
         try:
-            update_dart(a.years or [y - 2, y - 1, y])
+            update_dart(yrs, a.refresh)
         except (Exception, SystemExit) as e:  # 수집 실패해도 기존 데이터로 분석은 계속
             print(f"[경고] DART 갱신 실패, 기존 데이터로 진행: {e}")
     if a.mcap:
