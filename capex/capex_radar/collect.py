@@ -71,13 +71,22 @@ def collect(cfg: Config, store: Store, sources=("sec", "dart", "macro"), ids: se
                     try:
                         got = macro_src.fred_latest(http, m["series"])
                     except Exception:
-                        got = macro_src.treasury_latest(http, m["series"])  # 금리는 미 재무부 자료로 대체
-                        src = "US Treasury"
+                        try:
+                            got = macro_src.treasury_latest(http, m["series"])  # 금리는 미 재무부 자료로 대체
+                            src = "US Treasury"
+                        except Exception:
+                            got = None
                 elif m["source"] == "ecos":
                     if not ecos_key:
                         summary["skipped"].append(f"ECOS {m['key']}: ECOS_API_KEY 없음")
                         continue
                     got = macro_src.ecos_latest(http, ecos_key, m["stat"], m["item"], m.get("cycle", "D"))
+                if not got and m["source"] == "fred":
+                    # 환율 지표는 위에서 받은 환율로 대체 (예: DEXKOUS → KRW)
+                    ccy = next((c for c, sp in cfg.fx.items() if sp.get("series") == m["series"]), None)
+                    fx = store.fx_latest(ccy) if ccy else None
+                    if fx:
+                        got, src = (fx["date"], round(fx["per_usd"], 2)), "ECB"
                 if got:
                     store.put_macro(m["key"], got[0], got[1], src)
                     _say(verbose, f"  매크로 {m['key']:<8} {got[1]} ({got[0]})")
@@ -127,7 +136,9 @@ def collect(cfg: Config, store: Store, sources=("sec", "dart", "macro"), ids: se
                 codes = {}
                 summary["errors"].append(f"DART 고유번호 목록 실패: {e}")
             y = date.today().year
-            for c in targets:
+            # 시간 제한에 걸려도 매번 같은 종목이 밀리지 않도록, 오래전에 받은 종목부터 처리
+            last = dict(store.db.execute("SELECT company_id, MAX(fetched_at) FROM series GROUP BY company_id").fetchall())
+            for c in sorted(targets, key=lambda c: last.get(c["id"]) or ""):
                 if c["market"] != "KR":
                     continue
                 if out_of_time("DART"):
