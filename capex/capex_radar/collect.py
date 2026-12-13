@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import time
 from datetime import date
 
 from .config import Config
@@ -27,6 +28,17 @@ def collect(cfg: Config, store: Store, sources=("sec", "dart", "macro"), ids: se
             summary["errors"].append(f"{cid} ({src}): {msg}")
 
     targets = [c for c in cfg.companies if not ids or c["id"] in ids]
+    # 시간 제한(분). 넘으면 남은 종목은 다음 실행으로 미루고 보고서는 그대로 만듭니다.
+    limit = float(os.environ.get("CAPEX_TIME_LIMIT_MIN", "0") or 0)
+    t0 = time.time()
+
+    def out_of_time(src):
+        if limit and time.time() - t0 > limit * 60:
+            msg = f"{src}: 시간 제한 {limit:.0f}분에 도달해 남은 종목은 다음 실행에서 받습니다."
+            if msg not in summary["skipped"]:
+                summary["skipped"].append(msg)
+            return True
+        return False
 
     if "sec" in sources:
         ua = os.environ.get("SEC_USER_AGENT", "").strip()
@@ -42,6 +54,8 @@ def collect(cfg: Config, store: Store, sources=("sec", "dart", "macro"), ids: se
             for c in targets:
                 if c["market"] != "US" or not c.get("ticker"):
                     continue
+                if out_of_time("SEC"):
+                    break
                 cik = ciks.get(c["ticker"].upper().replace(".", "-"))
                 if not cik:
                     done(c["id"], "sec", False, "CIK를 찾지 못함")
@@ -70,12 +84,17 @@ def collect(cfg: Config, store: Store, sources=("sec", "dart", "macro"), ids: se
             for c in targets:
                 if c["market"] != "KR":
                     continue
+                if out_of_time("DART"):
+                    break
                 corp = codes.get(c.get("stock_code") or "")
                 if not corp:
                     done(c["id"], "dart", False, "DART 고유번호를 찾지 못함 (stock_code 확인)")
                     continue
                 try:
-                    res = dart.fetch_company(http, key, corp, [y - 2, y - 1, y])
+                    res = dart.fetch_company(http, key, corp, [y - 2, y - 1, y], done_years=store.complete_years(c["id"]))
+                    if not res and store.complete_years(c["id"]) >= {y - 2, y - 1}:
+                        done(c["id"], "dart", True, "새 보고서 없음")
+                        continue
                     n = sum(store.put_series(c["id"], m, res[m], "DART") for m in ("revenue", "capex") if m in res)
                     done(c["id"], "dart", n > 0, "" if n else "매출·CapEx 계정 없음")
                     _say(verbose, f"  DART {c['id']:<6} {'OK' if n else '계정 없음'}")

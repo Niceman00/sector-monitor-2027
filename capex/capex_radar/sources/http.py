@@ -28,7 +28,7 @@ class Http:
         h = hashlib.sha1((url + json.dumps(safe, sort_keys=True)).encode()).hexdigest()[:16]
         return self.cache_dir / f"{h}.{kind}"
 
-    def get(self, url: str, params: dict | None = None, kind: str = "json", use_cache: bool = True, retries: int = 3):
+    def get(self, url: str, params: dict | None = None, kind: str = "json", use_cache: bool = True, retries: int = 2):
         path = self._cache_path(url, params, kind)
         if use_cache and path.exists() and time.time() - path.stat().st_mtime < self.ttl:
             data = path.read_bytes()
@@ -40,7 +40,7 @@ class Http:
                 time.sleep(wait)
             try:
                 self._last = time.time()
-                r = self.session.get(url, params=params, timeout=30)
+                r = self.session.get(url, params=params, timeout=20)
                 if r.status_code == 429 or r.status_code >= 500:
                     raise FetchError(f"HTTP {r.status_code}")
                 if r.status_code == 404:

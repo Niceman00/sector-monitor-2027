@@ -123,3 +123,11 @@ def test_upstream_ignores_spenders_without_growth():
     res = upstream(cfg, base)
     assert res["007660"]["upstream_growth"] == pytest.approx(0.4)
     assert res["ASML"]["upstream_growth"] is not None  # 3단계 위 GOOGL까지 거슬러 올라감
+
+
+def test_complete_years_skips_finished_years(tmp_path):
+    st = Store(tmp_path / "r.db")
+    qs = [{"start": f"2024-{a}", "end": f"2024-{b}", "val": 1.0} for a, b in [("01-01", "03-31"), ("04-01", "06-30"), ("07-01", "09-30"), ("10-01", "12-31")]]
+    for m in ("revenue", "capex"):
+        st.put_series("X", m, {"currency": "KRW", "tag": "t", "quarters": qs + [{"start": "2025-01-01", "end": "2025-03-31", "val": 1.0}], "annual": []}, "T")
+    assert st.complete_years("X") == {2024}

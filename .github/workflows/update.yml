@@ -44,10 +44,11 @@ jobs:
         run: python run.py --mcap
       - name: CapEx 레이더 (한·미 108종목) 수집·분석
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 28
         working-directory: capex
         env:
           PYTHONUTF8: "1"
+          CAPEX_TIME_LIMIT_MIN: "18"
           DART_API_KEY: ${{ secrets.DART_API_KEY }}
           ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || format('capex-radar {0}@users.noreply.github.com', github.repository_owner) }}

@@ -55,6 +55,16 @@ class Store:
             out["quarters" if r["kind"] == "Q" else "annual"].append({"start": r["start"], "end": r["end"], "val": r["value"]})
         return out
 
+    def complete_years(self, company_id: str) -> set[int]:
+        """매출·CapEx 모두 1~4분기가 저장된 연도."""
+        rows = self.db.execute("SELECT metric, end FROM series WHERE company_id=? AND kind='Q'", (company_id,)).fetchall()
+        have: dict[tuple[str, int], set[str]] = {}
+        for r in rows:
+            have.setdefault((r["metric"], int(r["end"][:4])), set()).add(r["end"][5:])
+        full = {"03-31", "06-30", "09-30", "12-31"}
+        years = {y for (m, y) in have}
+        return {y for y in years if all(full <= have.get((m, y), set()) for m in ("revenue", "capex"))}
+
     def put_macro(self, key: str, date: str, value: float, source: str) -> None:
         self.db.execute("INSERT OR REPLACE INTO macro VALUES(?,?,?,?,?)", (key, date, value, source, now()))
         self.db.commit()

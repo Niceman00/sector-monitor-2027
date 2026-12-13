@@ -104,9 +104,13 @@ def entries_from_reports(reports: dict[tuple[int, int], list[dict]]) -> dict:
     return out
 
 
-def fetch_company(http, key: str, corp: str, years: list[int]) -> dict:
+def fetch_company(http, key: str, corp: str, years: list[int], done_years: set[int] | None = None) -> dict:
+    """done_years: 이미 네 분기가 모두 저장된 연도. 확정된 과거 보고서는 다시 받지 않습니다.
+    누적값을 분기로 나누려면 같은 해의 보고서가 모두 필요하므로 연도 단위로 건너뜁니다."""
     reports = {}
     for y in years:
+        if done_years and y in done_years:
+            continue
         for code, months in REPORTS:
             if date(y, months, 28) > date.today():
                 continue
