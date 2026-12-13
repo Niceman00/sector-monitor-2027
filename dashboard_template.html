@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 섹터 연결 모니터</title>
+<meta name="claude:search" content="한국 관심종목 62개를 8개 테마로 묶어 기업 간 공급망·지배 관계를 네트워크로 그리고, 매출·영업이익·CAPEX와 고객사 투자 신호로 종목 점수와 투자 아이디어를 보여 주는 모니터링 대시보드입니다. 노드를 눌러 기업별 고객·공급사와 재무를 보고, 테마별 성장·CAPEX 막대와 종목 순위표를 확인합니다. 데이터 시트 스타일의 공급망 지도이자 섹터 스크리너입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0f1a,#e8ecf8);--mut:light-dark(#566079,#9aa5c2);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#d5dcf0,#26304f);--co:#1240e0;--strip:light-dark(#1240e0,#0f2a9c);--pos:light-dark(#0b7a4b,#3fd39a);--neg:light-dark(#c2261b,#ff7a6e);--neu:light-dark(#8a5a00,#f0b84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,"Malgun Gothic",sans-serif;font-weight:600;line-height:1.1;margin:0}
+h1{font-size:clamp(28px,4.4vw,46px);line-height:1.05}
+h2{font-size:24px;margin-bottom:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--strip);color:#fff;padding:26px 0 22px}
+header p{margin:10px 0 0;max-width:820px;color:#dfe6ff}
+.warn{background:#ffd43b;color:#1a1400;border-radius:6px;padding:8px 12px;margin-top:14px;font-size:14px;max-width:900px}
+.warn.ok{background:#b7f5d6;color:#03301c}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--bg);padding:14px 20px}
+.kpi b{display:block;font:600 26px/1.15 "Space Grotesk",sans-serif}
+.kpi span{color:var(--mut);font-size:13px}
+section{padding:30px 0;border-bottom:1px solid var(--line)}
+.lead{color:var(--mut);margin:0 0 16px;max-width:820px}
+.grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--zone);border-radius:8px;padding:16px}
+#net{width:100%;height:clamp(420px,62vh,680px);display:block;background:var(--zone);border-radius:8px;touch-action:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+button,select,input{font:inherit;font-size:15px;color:var(--ink)}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:8px 14px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+button:focus-visible,input:focus-visible,select:focus-visible,.idea:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+#detail h3{font-size:22px}
+#detail .sub{color:var(--mut);font-size:14px;margin:4px 0 10px}
+.fin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.fin div{background:var(--bg);border-radius:6px;padding:8px}
+.fin b{display:block;font:600 18px "Space Grotesk",sans-serif}
+.fin span{font-size:12px;color:var(--mut)}
+ul.rel{list-style:none;padding:0;margin:6px 0 12px;font-size:14px}
+ul.rel li{padding:5px 0;border-bottom:1px solid var(--line)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.neu{color:var(--neu)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.idea{background:var(--zone);border-radius:8px;padding:12px 14px;border-left:4px solid var(--line);cursor:pointer}
+.idea.pos{border-left-color:var(--pos)}.idea.neg{border-left-color:var(--neg)}.idea.neu{border-left-color:var(--neu)}
+.idea p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.k{font-size:13px;font-weight:600}
+.bars{display:grid;gap:18px}
+.trow{display:grid;grid-template-columns:minmax(140px,200px) minmax(0,1fr);gap:14px;align-items:start}
+.trow h3{font-size:16px}.trow small{color:var(--mut);display:block;font-size:13px}
+.bar{display:grid;grid-template-columns:72px minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.track{height:12px;background:var(--zone);border-radius:3px;position:relative}
+.track i{position:absolute;top:0;bottom:0;border-radius:3px}
+.bar .track:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;border-left:1px solid var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{cursor:pointer;color:var(--mut);font-weight:600;background:var(--bg)}
+td:nth-child(2),td:nth-child(3),th:nth-child(2),th:nth-child(3){text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--zone)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tools input,.tools select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:16px}
+.tblwrap{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.small{font-size:13px;color:var(--mut)}
+details{background:var(--zone);border-radius:8px;padding:12px 16px;margin-top:12px}
+summary{cursor:pointer;font-weight:600}
+pre{background:var(--bg);padding:10px;border-radius:6px;font-size:13px}
+.flows{display:grid;gap:6px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px;gap:10px;align-items:center;font-size:14px}
+@media(max-width:600px){table{font-size:13px}.trow{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr) 80px 40px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1 id="title">2027 섹터 연결 모니터</h1>
+<p>한국 관심종목 8개 테마·62종목의 공급망과 CAPEX·매출 흐름을 한 그림으로 묶고, 고객사 투자 신호에서 투자 아이디어를 뽑습니다.</p>
+<div id="warn" class="warn"></div>
+</div></header>
+<div class="kpis" id="kpis"></div>
+
+<section><div class="wrap">
+<h2>연결 구조</h2>
+<p class="lead">화살표는 공급 방향(공급사 → 고객), 점선은 지배관계입니다. 원 크기는 매출, 회색 원은 해외·비상장 수요처입니다. 원을 누르면 오른쪽에 고객·공급사와 재무가 나오고, 끌어서 옮길 수 있습니다.</p>
+<div class="chips" id="tchips"></div>
+<div class="grid">
+<svg id="net" role="img" aria-label="종목 연결 네트워크"></svg>
+<div class="panel" id="detail"><h3>종목을 선택하세요</h3></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>투자 아이디어</h2>
+<p class="lead">재무 수치와 연결 구조에 규칙을 적용해 자동으로 뽑은 점검 후보입니다. 매수·매도 권유가 아니며, 데이터가 갱신되면 목록도 바뀝니다.</p>
+<div class="chips" id="ichips"></div>
+<div class="ideas" id="ideas"></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>테마별 성장과 투자</h2>
+<p class="lead">막대는 테마 내 중앙값입니다. 매출 성장, CAPEX 증감, 고객 수요 신호(고객사의 CAPEX·매출 성장 가중평균)를 같은 축(±50%)에 놓았습니다.</p>
+<div class="bars" id="themes"></div>
+<h3 style="margin:28px 0 6px;font-size:18px">테마 간 연결 강도</h3>
+<p class="small" style="margin:0 0 10px">서로 다른 테마의 상장사끼리 직접 이어진 연결의 가중치 합입니다.</p>
+<div class="flows" id="flows"></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>종목 순위</h2>
+<p class="lead">종합점수 = 테마 전망 25% + 고객 수요 신호 25% + 매출 성장 20% + 이익률 변화 15% + 연결 중심성 15% (각 항목 백분위). 금액 단위는 억원, 머리글을 누르면 정렬됩니다.</p>
+<div class="tools"><input id="q" type="search" placeholder="종목명·코드 검색" aria-label="검색"><select id="tf" aria-label="테마"></select></div>
+<div class="tblwrap scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>지난 갱신 대비 변화</h2>
+<div id="changes"></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>데이터와 갱신 방법</h2>
+<p class="lead" id="srcnote"></p>
+<details><summary>정기 갱신 명령</summary>
+<pre>set DART_API_KEY=발급받은키      (macOS·Linux: export DART_API_KEY=...)
+python run.py --dart --mcap</pre>
+<p class="small">DART에서 3개년 매출·영업이익·CAPEX(현금흐름표 유형자산의 취득)를 받아 추정치를 덮어쓰고, pykrx로 시가총액을 받아 P/S를 계산합니다. 실행할 때마다 history 폴더에 스냅샷을 남기고 직전 스냅샷과 비교합니다.</p>
+</details>
+<details><summary>종목·연결·가정 고치기</summary>
+<p class="small">data/universe.csv(종목·테마), data/links.csv(공급·지배 관계와 가중치), data/external_nodes.csv(해외 수요처의 2027 성장 가정), data/themes.csv(테마 전망 점수 1~5), data/financials_manual.csv(컨센서스 등 직접 입력, 최우선)를 고친 뒤 python run.py 를 다시 실행하면 됩니다.</p>
+</details>
+</div></section>
+
+<script>
+{
+const D=/*__DATA__*/null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc=(v,d=0)=>v==null?'–':(v>0?'+':'')+(v*100).toFixed(d)+'%';
+const num=v=>v==null?'–':Math.round(v).toLocaleString('ko-KR');
+const TC=['#1240e0','#e0482b','#0f9d76','#b8860b','#9b3fd1','#0b8fb3','#d6337c','#5b6b8c'];
+const themes=D.themes.map(t=>t.theme);
+const col=t=>TC[themes.indexOf(t)%TC.length]||'#8892a6';
+const C=Object.fromEntries(D.companies.map(c=>[c.code,c]));
+const X=Object.fromEntries(D.external.map(e=>[e.node_id,e]));
+const nm=id=>C[id]?.name||X[id]?.name||id;
+let sel=null,themeF=null;
+
+const st=D.meta.data_status,w=document.getElementById('warn');
+if(st.dart+st.manual===0)w.textContent=`주의: 지금 보이는 재무 수치(${st.seed_estimate}종목)는 검증 전 추정치입니다. DART 키로 한 번 갱신하면 실제 공시값으로 바뀝니다. 은행 ${st.none}종목은 매출·CAPEX 지표를 쓰지 않습니다.`;
+else{w.className='warn ok';w.textContent=`DART 공시 ${st.dart}종목 · 직접입력 ${st.manual}종목 · 추정치 ${st.seed_estimate}종목 · 기준일 ${D.meta.date}`}
+const top=D.themes[0],lead=D.companies[0];
+const pos=D.ideas.filter(i=>i.tone==='pos').length,neg=D.ideas.filter(i=>i.tone==='neg').length;
+document.getElementById('title').textContent=`${top.theme} 테마가 점수 1위, 종목 1위는 ${lead.name}`;
+const kp=[[D.meta.n,'모니터링 종목'],[D.links.length,'연결(공급·지배·금융)'],[pos,'긍정 아이디어'],[neg,'경고 아이디어'],[pc(top.demand),top.theme+' 수요 신호'],[D.meta.date,'기준일']];
+document.getElementById('kpis').innerHTML=kp.map(([b,s])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+document.getElementById('srcnote').textContent=`종목·테마 유니버스는 '한국 관심종목 테마' 페이지(2026-12-13 확인, 62종목)에서 가져왔습니다. 연결 관계와 해외 수요처 성장률은 공개 정보 기반 가정이며 data 폴더의 CSV로 바꿀 수 있습니다. 재무 출처: DART ${st.dart} · 직접입력 ${st.manual} · 추정치 ${st.seed_estimate} · 없음 ${st.none}.`;
+
+const svg=document.getElementById('net');
+const N=[...D.companies.map(c=>({id:c.code,t:c.theme,r:c.revenue,ext:false})),...D.external.map(e=>({id:e.node_id,t:null,r:null,ext:true}))];
+const NI=Object.fromEntries(N.map((n,i)=>[n.id,i]));
+const E=D.links.filter(l=>l.source in NI&&l.target in NI);
+const rad=n=>n.ext?7:Math.max(5,Math.min(24,Math.sqrt(n.r||400)/14));
+{
+  // 테마별 구역 배치 → 해외 수요처는 연결된 종목의 무게중심 → 충돌 완화
+  const k=themes.length;
+  themes.forEach((t,ti)=>{const a=ti/k*2*Math.PI-Math.PI/2,cx=0.5+0.36*Math.cos(a),cy=0.5+0.36*Math.sin(a);
+    N.filter(n=>n.t===t).sort((p,q)=>(q.r||0)-(p.r||0)).forEach((n,i)=>{const ring=i===0?0:0.05+0.035*Math.floor((i-1)/6),ang=i*2.399;n.x=cx+ring*Math.cos(ang);n.y=cy+ring*Math.sin(ang)})});
+  N.filter(n=>n.ext).forEach(n=>{const nb=E.filter(e=>e.source===n.id||e.target===n.id).map(e=>N[NI[e.source===n.id?e.target:e.source]]).filter(m=>!m.ext);
+    const mx=nb.length?nb.reduce((s,m)=>s+m.x,0)/nb.length:0.5,my=nb.length?nb.reduce((s,m)=>s+m.y,0)/nb.length:0.5;n.x=0.5+(mx-0.5)*0.55;n.y=0.5+(my-0.5)*0.55});
+  for(let it=0;it<200;it++)for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j];let dx=a.x-b.x,dy=a.y-b.y;const d=Math.hypot(dx,dy)||1e-3,m=(rad(a)+rad(b)+14)/700;if(d<m){const f=(m-d)/2/d;dx*=f;dy*=f;a.x+=dx;a.y+=dy;b.x-=dx;b.y-=dy}}
+  const xs=N.map(n=>n.x),ys=N.map(n=>n.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  N.forEach(n=>{n.x=(n.x-x0)/(x1-x0||1);n.y=(n.y-y0)/(y1-y0||1)});
+}
+let W=0,H=0;const P=36;
+const px=n=>P+n.x*(W-2*P),py=n=>P+8+n.y*(H-2*P-8);
+function drawNet(){
+  W=svg.clientWidth;H=svg.clientHeight;if(!W)return;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const act=id=>!themeF||N[NI[id]].t===themeF;
+  const nb=new Set();if(sel)E.forEach(e=>{if(e.source===sel)nb.add(e.target);if(e.target===sel)nb.add(e.source)});
+  const on=id=>sel?(id===sel||nb.has(id)):act(id);
+  let s=`<defs><marker id="ar" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#8892a6"/></marker></defs>`;
+  E.forEach(e=>{const a=N[NI[e.source]],b=N[NI[e.target]];const vis=sel?(e.source===sel||e.target===sel):(act(e.source)||act(e.target));
+    const dx=px(b)-px(a),dy=py(b)-py(a),d=Math.hypot(dx,dy)||1,rb=rad(b)+2;
+    s+=`<line x1="${px(a)}" y1="${py(a)}" x2="${px(b)-dx/d*rb}" y2="${py(b)-dy/d*rb}" stroke="#8892a6" stroke-opacity="${vis?0.8:0.15}" stroke-width="${0.6+e.weight*1.4}"${e.relation==='지배'?' stroke-dasharray="4 3"':''}${e.relation==='공급'||e.relation==='금융'?' marker-end="url(#ar)"':''}/>`});
+  N.forEach(n=>{const o=on(n.id),r=rad(n);
+    s+=`<g class="nd" data-id="${esc(n.id)}" style="cursor:pointer" opacity="${o?1:0.18}"><circle cx="${px(n)}" cy="${py(n)}" r="${r}" fill="${n.ext?'#8892a6':col(n.t)}" stroke="${n.id===sel?'var(--ink)':'var(--zone)'}" stroke-width="${n.id===sel?3:1.5}"/>`;
+    if(o&&(sel||themeF||r>9||n.ext||W>760))s+=`<text x="${px(n)}" y="${py(n)-r-4}" text-anchor="middle" font-size="${n.ext?11:12}" fill="var(--ink)" style="paint-order:stroke;stroke:var(--zone);stroke-width:3px;pointer-events:none">${esc(nm(n.id))}</text>`;
+    s+='</g>'});
+  svg.innerHTML=s;
+}
+const netRO=new ResizeObserver(drawNet);netRO.observe(svg);
+let drag=null,moved=false;
+svg.addEventListener('pointerdown',ev=>{const g=ev.target.closest('.nd');if(!g)return;drag=N[NI[g.dataset.id]];moved=false;svg.setPointerCapture(ev.pointerId)});
+svg.addEventListener('pointermove',ev=>{if(!drag)return;const b=svg.getBoundingClientRect();drag.x=Math.max(0,Math.min(1,(ev.clientX-b.left-P)/(W-2*P)));drag.y=Math.max(0,Math.min(1,(ev.clientY-b.top-P-8)/(H-2*P-8)));moved=true;drawNet()});
+svg.addEventListener('pointerup',()=>{if(drag&&!moved)pick(drag.id,false);drag=null});
+
+const tch=document.getElementById('tchips');
+function chips(){tch.innerHTML=[`<button class="chip" data-t="" aria-pressed="${!themeF}">전체</button>`,...themes.map(t=>`<button class="chip" data-t="${esc(t)}" aria-pressed="${themeF===t}"><span class="dot" style="background:${col(t)}"></span>${esc(t)}</button>`)].join('')}
+tch.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;themeF=b.dataset.t||null;sel=null;chips();drawNet()});
+chips();
+
+function pick(id,scroll){
+  sel=id;drawNet();const d=document.getElementById('detail');
+  const out=E.filter(e=>e.source===id),inn=E.filter(e=>e.target===id);
+  const li=(e,o)=>`<li>${o?'→ ':'← '}<b>${esc(nm(o?e.target:e.source))}</b> <span class="small">${esc(e.product)} · ${esc(e.relation)}</span></li>`;
+  const c=C[id];
+  if(!c){const x=X[id];d.innerHTML=`<h3>${esc(x.name)}</h3><p class="sub">${esc(x.category)} · 2027 성장 가정 ${pc(x.growth_2027_assumption)}</p><p class="small">${esc(x.basis)}</p><b>이 수요처에 공급하는 종목</b><ul class="rel">${inn.map(e=>li(e,false)).join('')}</ul>${out.length?`<b>이어지는 수요처</b><ul class="rel">${out.map(e=>li(e,true)).join('')}</ul>`:''}`;return}
+  const ids=D.ideas.filter(i=>i.code===id),dd=D.demand_detail[id]||[];
+  d.innerHTML=`<h3>${esc(c.name)} <span class="small">${esc(c.code)}</span></h3>
+  <p class="sub"><span class="dot" style="background:${col(c.theme)}"></span> ${esc(c.theme)} · ${esc(c.link_type)} · 종합 ${c.score??'–'}점 (${c.rank}위)</p>
+  <p class="small" style="margin:0">${esc(c.description)}</p>
+  <div class="fin"><div><b>${num(c.revenue)}</b><span>매출 ${c.year??''} · ${pc(c.rev_g)}</span></div><div><b>${num(c.op_income)}</b><span>영업이익 · 이익률 ${pc(c.opm,1)}</span></div><div><b>${num(c.capex)}</b><span>CAPEX · ${pc(c.capex_g)}</span></div></div>
+  <p class="small" style="margin:0 0 8px">고객 수요 신호 <b class="${(c.demand??0)>=0?'pos':'neg'}">${pc(c.demand)}</b> · 매출 대비 CAPEX ${pc(c.capex_int)} · 다른 테마 연결 ${c.cross_themes??0}개 · 출처 ${esc(c.source||'없음')}${c.ps!=null?` · P/S ${c.ps.toFixed(1)}배`:''}</p>
+  ${ids.map(i=>`<p class="k ${i.tone}" style="margin:4px 0">● ${esc(i.type)}: <span style="color:var(--ink);font-weight:400">${esc(i.text)}</span></p>`).join('')}
+  ${dd.length?`<b>수요 신호 구성</b><ul class="rel">${dd.map(x=>`<li>${esc(x.to)} <span class="small">${esc(x.product)} · ${esc(x.driver)} ${pc(x.growth)} (${esc(x.basis)})</span></li>`).join('')}</ul>`:''}
+  ${out.length?`<b>고객·피지배</b><ul class="rel">${out.map(e=>li(e,true)).join('')}</ul>`:''}
+  ${inn.length?`<b>공급사·지배주주</b><ul class="rel">${inn.map(e=>li(e,false)).join('')}</ul>`:''}`;
+  if(scroll)svg.scrollIntoView({block:'center'});
+}
+
+const types=[...new Set(D.ideas.map(i=>i.type))];let itype=null;
+const ich=document.getElementById('ichips'),idl=document.getElementById('ideas');
+function ideas(){
+  ich.innerHTML=[`<button class="chip" data-k="" aria-pressed="${!itype}">전체 ${D.ideas.length}</button>`,...types.map(t=>`<button class="chip" data-k="${esc(t)}" aria-pressed="${itype===t}">${esc(t)} ${D.ideas.filter(i=>i.type===t).length}</button>`)].join('');
+  idl.innerHTML=D.ideas.filter(i=>!itype||i.type===itype).map(i=>`<div class="idea ${i.tone}" data-id="${esc(i.code)}" tabindex="0"><span class="k ${i.tone}">${esc(i.type)}</span><br><b>${esc(i.name)}</b> <span class="small">${esc(i.theme)} · ${i.score??'–'}점</span><p>${esc(i.text)}</p></div>`).join('');
+}
+ich.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;itype=b.dataset.k||null;ideas()});
+idl.addEventListener('click',e=>{const c=e.target.closest('.idea');if(c)pick(c.dataset.id,true)});
+idl.addEventListener('keydown',e=>{const c=e.target.closest('.idea');if(c&&e.key==='Enter')pick(c.dataset.id,true)});
+ideas();
+
+const bar=(lab,v,c)=>{const x=Math.max(-.5,Math.min(.5,v??0));const l=x<0?50+x*100:50,wd=Math.abs(x)*100;return `<div class="bar"><span>${lab}</span><div class="track"><i style="left:${l}%;width:${wd}%;background:${c}"></i></div><span>${pc(v)}</span></div>`};
+document.getElementById('themes').innerHTML=D.themes.map(t=>`<div class="trow"><div><h3><span class="dot" style="background:${col(t.theme)}"></span> ${esc(t.theme)}</h3><small>전망 ${t.outlook_score}/5 · 평균 ${t.score==null?'–':t.score.toFixed(1)}점 · ${t.n}종목</small><small>CAPEX 합계 ${num(t.capex)}억</small></div><div>${bar('매출 성장',t.rev_g,col(t.theme))}${bar('CAPEX',t.capex_g,'#8892a6')}${bar('수요 신호',t.demand,'var(--co)')}<p class="small" style="margin:6px 0 0"><b class="pos">동력</b> ${esc(t.driver_2027)}<br><b class="neg">위험</b> ${esc(t.risk_2027)}<br><b style="color:var(--ink)">확인할 신호</b> ${esc(t.signals)}</p></div></div>`).join('');
+const fl=[...D.flows].sort((a,b)=>b.weight-a.weight).slice(0,12),fm=Math.max(1,...fl.map(f=>f.weight));
+document.getElementById('flows').innerHTML=fl.map(f=>`<div class="flow"><span>${esc(f.from)} → ${esc(f.to)}</span><div class="track"><i style="left:0;width:${f.weight/fm*100}%;background:${col(f.from)}"></i></div><span>${f.weight}</span></div>`).join('');
+
+const cols=[['rank','순위'],['name','종목'],['theme','테마'],['score','점수'],['revenue','매출'],['rev_g','매출성장'],['opm','이익률'],['capex','CAPEX'],['capex_g','CAPEX증감'],['capex_int','CAPEX/매출'],['demand','수요신호'],['hub','중심성']];
+const fmt={revenue:num,capex:num,rev_g:v=>pc(v),opm:v=>pc(v,1),capex_g:v=>pc(v),capex_int:v=>pc(v),demand:v=>pc(v),hub:v=>v==null?'–':v.toFixed(2)};
+let sk='rank',sd=1;
+const tf=document.getElementById('tf'),q=document.getElementById('q');
+tf.innerHTML='<option value="">전체 테마</option>'+themes.map(t=>`<option>${esc(t)}</option>`).join('');
+function table(){
+  document.querySelector('#tbl thead').innerHTML='<tr>'+cols.map(([k,l])=>`<th data-k="${k}">${l}${sk===k?(sd>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
+  const s=q.value.trim().toLowerCase();
+  const rows=D.companies.filter(c=>(!tf.value||c.theme===tf.value)&&(!s||c.name.toLowerCase().includes(s)||c.code.includes(s))).sort((a,b)=>{const x=a[sk],y=b[sk];if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*sd});
+  document.querySelector('#tbl tbody').innerHTML=rows.map(c=>`<tr data-id="${esc(c.code)}">${cols.map(([k])=>`<td>${k==='theme'?`<span class="dot" style="background:${col(c.theme)}"></span> `:''}${esc(fmt[k]?fmt[k](c[k]):(c[k]??'–'))}</td>`).join('')}</tr>`).join('');
+}
+document.querySelector('#tbl thead').addEventListener('click',e=>{const th=e.target.closest('th');if(!th)return;const k=th.dataset.k;sd=sk===k?-sd:(['rank','name','theme'].includes(k)?1:-1);sk=k;table()});
+document.querySelector('#tbl tbody').addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr)pick(tr.dataset.id,true)});
+q.addEventListener('input',table);tf.addEventListener('change',table);
+table();
+
+const ch=D.changes,cd=document.getElementById('changes');
+if(!ch.base)cd.innerHTML='<p class="lead">첫 스냅샷입니다. 다음 갱신부터 점수 변동과 새로 생기거나 사라진 아이디어가 여기에 표시됩니다.</p>';
+else cd.innerHTML=`<p class="lead">${esc(ch.base)} 스냅샷 대비 점수 ±3점 이상 변동 ${ch.moves.length}종목, 신규 아이디어 ${ch.new_ideas.length}, 소멸 ${ch.gone_ideas.length}.</p>
+<div class="flows">${ch.moves.map(m=>`<div class="flow"><span>${esc(m.name)} ${m.from} → ${m.to}</span><div class="track"><i style="left:${m.delta<0?Math.max(0,50+m.delta):50}%;width:${Math.min(Math.abs(m.delta),50)}%;background:${m.delta>0?'var(--pos)':'var(--neg)'}"></i></div><span class="${m.delta>0?'pos':'neg'}">${m.delta>0?'+':''}${m.delta}</span></div>`).join('')}</div>
+${ch.new_ideas.length?`<h3 style="font-size:17px;margin:16px 0 6px">신규 아이디어</h3><ul class="rel">${ch.new_ideas.map(i=>`<li><b>${esc(i.name)}</b> ${esc(i.type)} <span class="small">${esc(i.text)}</span></li>`).join('')}</ul>`:''}
+${ch.gone_ideas.length?`<h3 style="font-size:17px;margin:16px 0 6px">사라진 아이디어</h3><ul class="rel">${ch.gone_ideas.map(i=>`<li><b>${esc(i.name)}</b> ${esc(i.type)}</li>`).join('')}</ul>`:''}`;
+pick(D.companies[0].code,false);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+source,target,relation,driver,weight,product,confidence
+000660,EXT_NVDA,공급,capex,1.0,HBM,high
+005930,EXT_NVDA,공급,capex,0.6,HBM·DRAM,medium
+005930,EXT_HYPER,공급,capex,0.8,서버 DRAM·SSD,high
+000660,EXT_HYPER,공급,capex,0.8,서버 DRAM·eSSD,high
+EXT_NVDA,EXT_HYPER,공급,capex,1.0,AI 가속기,high
+042700,000660,공급,capex,1.0,TC본더,high
+042700,EXT_FABLESS,공급,capex,0.3,TC본더(해외 메모리),medium
+058470,EXT_FABLESS,공급,revenue,0.8,테스트 소켓·핀,high
+058470,005930,공급,revenue,0.3,테스트 소켓,medium
+403870,005930,공급,capex,0.7,고압 어닐링,high
+403870,000660,공급,capex,0.3,고압 어닐링,medium
+240810,005930,공급,capex,1.0,증착 장비,high
+036930,000660,공급,capex,0.6,ALD 장비,high
+036930,005930,공급,capex,0.3,ALD 장비,medium
+039030,005930,공급,capex,0.5,레이저 그루빙·마킹,medium
+039030,000660,공급,capex,0.5,레이저 장비,medium
+095610,005930,공급,capex,0.6,PECVD,medium
+095610,000660,공급,capex,0.4,가스식각,medium
+009150,EXT_HYPER,공급,capex,0.5,AI 서버용 FC-BGA·MLCC,medium
+009150,EXT_ITSET,공급,revenue,0.8,MLCC,high
+011070,EXT_ITSET,공급,revenue,1.0,카메라 모듈,high
+011070,EXT_HYPER,공급,capex,0.2,FC-BGA,low
+353200,005930,공급,revenue,0.5,메모리 패키지 기판,medium
+353200,EXT_FABLESS,공급,revenue,0.5,FC-BGA,medium
+222800,005930,공급,revenue,0.5,메모리 기판,high
+222800,000660,공급,revenue,0.4,메모리 기판,high
+007660,EXT_HYPER,공급,capex,1.0,AI 서버·스위치 MLB,high
+000150,007660,공급,revenue,0.5,CCL(동박적층판),medium
+000150,EXT_NVDA,공급,capex,0.5,CCL(AI 가속기 기판용),medium
+000150,034020,지배,,0.5,최대주주,high
+007810,005930,공급,revenue,0.7,메모리 모듈 PCB,medium
+267260,EXT_USUTIL,공급,capex,1.0,초고압 변압기,high
+267260,015760,공급,capex,0.3,변압기·차단기,high
+298040,EXT_USUTIL,공급,capex,1.0,초고압 변압기,high
+298040,015760,공급,capex,0.3,변압기·차단기,high
+010120,EXT_HYPER,공급,capex,0.7,데이터센터 배전반,medium
+010120,EXT_USUTIL,공급,capex,0.4,배전기기,medium
+103590,EXT_USUTIL,공급,capex,0.8,초고압 변압기,high
+103590,015760,공급,capex,0.4,케이블·변압기,high
+034020,EXT_KHNP,공급,capex,1.0,원전 주기기,high
+034020,EXT_SMR,공급,capex,0.6,SMR 주기기,high
+034020,EXT_HYPER,공급,capex,0.4,데이터센터용 가스터빈,medium
+052690,EXT_KHNP,공급,capex,1.0,원전 설계,high
+000720,EXT_KHNP,공급,capex,0.6,원전 시공,high
+000720,EXT_NUKEX,공급,capex,0.4,해외 원전 EPC,medium
+015760,EXT_KHNP,지배,,1.0,100% 자회사,high
+015760,052690,지배,,1.0,최대주주,high
+EXT_KHNP,EXT_NUKEX,공급,capex,0.6,해외 원전 수출(체코 등),high
+015760,005930,연관,revenue,0.4,산업용 전력,high
+015760,000660,연관,revenue,0.4,산업용 전력(용인 클러스터),high
+EXT_USUTIL,EXT_HYPER,공급,revenue,0.6,데이터센터 전력 공급,high
+009540,329180,지배,,1.0,중간지주,high
+329180,EXT_SHIPOWNER,공급,revenue,1.0,LNG선·컨테이너선,high
+329180,EXT_USNAVY,공급,revenue,0.3,함정 MRO,medium
+042660,EXT_SHIPOWNER,공급,revenue,1.0,LNG선·VLCC,high
+042660,EXT_USNAVY,공급,revenue,0.4,함정 MRO·필리 조선소,high
+010140,EXT_SHIPOWNER,공급,revenue,1.0,LNG선·FLNG,high
+267260,329180,공급,revenue,0.1,선박용 전력기기(계열),low
+012450,042660,지배,,1.0,최대주주,high
+012450,272210,지배,,1.0,최대주주,high
+012450,EXT_DEFENSE,공급,revenue,1.0,K9·천무·레드백,high
+012450,047810,공급,revenue,0.3,항공엔진,high
+079550,EXT_DEFENSE,공급,revenue,1.0,천궁-II 등 유도무기,high
+064350,EXT_DEFENSE,공급,revenue,1.0,K2 전차,high
+047810,EXT_DEFENSE,공급,revenue,1.0,FA-50,high
+272210,047810,공급,revenue,0.5,KF-21 AESA 레이더,high
+272210,079550,공급,revenue,0.4,다기능 레이더,high
+207940,EXT_PHARMA,공급,revenue,1.0,항체 CDMO,high
+068270,EXT_PHARMA,공급,revenue,1.0,바이오시밀러,high
+196170,EXT_PHARMA,공급,revenue,1.0,ALT-B4 SC 기술이전,high
+326030,EXT_PHARMA,공급,revenue,1.0,세노바메이트 미국 직판,high
+000100,EXT_PHARMA,공급,revenue,1.0,렉라자 라이선스,high
+128940,EXT_PHARMA,공급,revenue,0.8,비만·대사 라이선스,medium
+302440,EXT_PHARMA,공급,revenue,1.0,백신·CDMO,medium
+051910,373220,지배,,1.0,최대주주,high
+051910,373220,공급,revenue,0.4,양극재,high
+003670,373220,공급,revenue,0.8,양극재·음극재,high
+066970,373220,공급,revenue,0.8,양극재,high
+247540,006400,공급,revenue,0.7,양극재,high
+247540,096770,공급,revenue,0.3,양극재(SK온),high
+086520,247540,지배,,1.0,최대주주,high
+373220,EXT_OEM,공급,revenue,0.7,EV 셀,high
+373220,EXT_USUTIL,공급,capex,0.4,ESS 셀(미국),high
+006400,EXT_OEM,공급,revenue,0.7,EV 셀,high
+006400,EXT_USUTIL,공급,capex,0.3,ESS 셀,medium
+096770,EXT_OEM,공급,revenue,1.0,EV 셀(SK온),high
+EXT_NVDA,035420,공급,capex,0.6,GPU(AI 인프라),medium
+035420,EXT_KCORP,공급,revenue,0.4,클라우드·AI,medium
+035420,EXT_CONSUMER,공급,revenue,0.3,커머스·웹툰,medium
+035720,EXT_KCORP,공급,revenue,0.3,광고·AI 서비스,low
+018260,005930,공급,revenue,0.6,IT서비스(계열),high
+018260,EXT_KCORP,공급,revenue,0.4,클라우드·AI 배포,medium
+EXT_NVDA,018260,공급,capex,0.4,GPU(AI 데이터센터),medium
+012510,EXT_KCORP,공급,revenue,1.0,ERP·SaaS,high
+105560,329180,금융,revenue,0.2,선수금환급보증(RG) 등,low
+055550,042660,금융,revenue,0.2,선수금환급보증(RG) 등,low
+086790,010140,금융,revenue,0.2,선수금환급보증(RG) 등,low
+316140,042660,금융,revenue,0.2,선수금환급보증(RG) 등,low
+105560,EXT_KCORP,금융,revenue,0.6,기업대출,medium
+055550,EXT_KCORP,금융,revenue,0.6,기업대출,medium
+086790,EXT_KCORP,금융,revenue,0.6,기업대출,medium
+316140,EXT_KCORP,금융,revenue,0.6,기업대출,medium
+192820,EXT_KBRAND,공급,revenue,0.8,화장품 ODM,high
+161890,EXT_KBRAND,공급,revenue,0.7,화장품 ODM,high
+EXT_KBRAND,257720,공급,revenue,1.0,브랜드 상품 공급(유통),high
+257720,EXT_CONSUMER,공급,revenue,1.0,K-뷰티 해외 유통,high
+278470,EXT_CONSUMER,공급,revenue,1.0,뷰티 디바이스·화장품 수출,high
+090430,EXT_CONSUMER,공급,revenue,1.0,화장품(미국·아시아),high
+051900,EXT_CONSUMER,공급,revenue,1.0,화장품(중국·미국),high

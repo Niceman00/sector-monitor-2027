@@ -1,0 +1,5 @@
+pandas>=2.0
+numpy
+requests
+openpyxl
+pykrx  # 선택: 시가총액(--mcap)
