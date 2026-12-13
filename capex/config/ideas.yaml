@@ -1,0 +1,102 @@
+# 투자 아이디어와 자동 판정 규칙.
+# confirm: 모두 충족하면 '강화', warn: 하나라도 충족하면 '경고', 그 밖은 '관찰'.
+# 규칙 형식
+#   - {metric: <지표>, of: <종목 id 또는 group:이름>, op: ">=", value: 0.2, label: "설명"}
+#     metric: capex_guide_growth(2027E/2026), capex_ttm_yoy, rev_ttm_yoy, rev_q_yoy, upstream_growth, lag_gap
+#     of에 group:을 쓰면 그룹 평균(값이 있는 종목만)을 씁니다.
+#   - {macro: <지표 key>, op: ">=", value: 5.3, label: "설명"}
+#   - {manual: "사람이 확인할 이벤트"}  # 자동 판정하지 않고 체크리스트로만 표시
+ideas:
+  - id: i1
+    title: 빅테크 CapEx 증가가 고다층 기판·CCL로 흐른다
+    when: 1~2Q
+    members: ["007660", "353200", "000150", "005690", "009150"]
+    thesis: 빅테크 4사 2027E CapEx 컨센서스가 2026년보다 크게 많습니다. 가속기 출하가 늘면 공급이 빠듯한 고다층 기판·CCL·MLCC가 가격과 장기계약을 함께 가져갑니다.
+    confirm:
+      - {metric: capex_guide_growth, of: "group:hyperscalers", op: ">=", value: 0.15, label: 빅테크 2027E CapEx +15% 이상}
+      - {metric: rev_ttm_yoy, of: "007660", op: ">=", value: 0.2, label: 이수페타시스 매출 TTM +20% 이상}
+      - {manual: 알파벳·메타 4Q 콜(1월 말~2월 초)에서 2027 CapEx 수치 공개}
+    warn:
+      - {metric: capex_guide_growth, of: "group:hyperscalers", op: "<", value: 0.05, label: 빅테크 CapEx 증가율 5% 미만}
+      - {manual: 기판 리드타임 축소}
+  - id: i2
+    title: 메모리 CapEx 확대가 장비로 떨어진다
+    when: 2~3Q
+    members: [ASML, AMAT, LRCX, KLAC, "042700"]
+    thesis: 마이크론은 FY27 CapEx를 최소 $50B로 잡았고 SK하이닉스도 '상당한 증가'를 예고했습니다. 공정 단계가 늘어 같은 생산능력에도 장비가 더 들어갑니다.
+    confirm:
+      - {metric: capex_ttm_yoy, of: "group:memory_foundry", op: ">=", value: 0.2, label: 메모리·파운드리 CapEx TTM +20% 이상}
+      - {metric: rev_ttm_yoy, of: LRCX, op: ">=", value: 0.1, label: 램리서치 매출 TTM +10% 이상}
+    warn:
+      - {metric: capex_ttm_yoy, of: "group:memory_foundry", op: "<", value: 0, label: 메모리·파운드리 CapEx 감소}
+      - {manual: 메모리 가격 하락으로 투자 연기 발표}
+  - id: i3
+    title: HBM 장기계약이 메모리 이익을 묶어 둔다
+    when: 1Q
+    members: ["000660", "005930", MU]
+    thesis: SK하이닉스는 2027~28 생산능력 50% 이상, 마이크론은 2027 생산량 75% 이상을 계약했습니다. 가격보다 물량 지표가 핵심입니다.
+    confirm:
+      - {metric: rev_q_yoy, of: "000660", op: ">=", value: 0.3, label: SK하이닉스 분기 매출 +30% 이상}
+      - {metric: rev_q_yoy, of: MU, op: ">=", value: 0.3, label: 마이크론 분기 매출 +30% 이상}
+    warn:
+      - {metric: rev_q_yoy, of: MU, op: "<", value: 0, label: 마이크론 분기 매출 감소}
+      - {manual: 재고 증가·오더컷·리드타임 축소}
+  - id: i4
+    title: 데이터센터 전력 병목이 변압기를 2029년까지 묶는다
+    when: 1Q
+    members: ["267260", "298040", "010120", "001440", "062040", GEV, ETN, VRT]
+    thesis: 초고압 변압기 납기는 4년 이상입니다. 빅테크와 유틸리티 양쪽 CapEx가 같은 공급처로 모입니다.
+    confirm:
+      - {metric: rev_ttm_yoy, of: "267260", op: ">=", value: 0.15, label: HD현대일렉트릭 매출 TTM +15% 이상}
+      - {metric: rev_ttm_yoy, of: GEV, op: ">=", value: 0.1, label: GE버노바 매출 TTM +10% 이상}
+      - {manual: 12/22 PJM 경매 결과, 북미 수주잔고 비중}
+    warn:
+      - {manual: ESS 셀만 팔리고 PCS·변압기 수주가 늘지 않음}
+  - id: i5
+    title: ESS 세액공제와 중국 관세가 한국 셀로 몰린다
+    when: 2Q
+    members: ["373220", "006400", TSLA, FLNC]
+    thesis: ITC는 2033년 착공분까지 유지되고 중국산은 고관세입니다. 미국에서 셀을 만드는 한국 2사가 2027~28 발주 급증을 받습니다.
+    confirm:
+      - {metric: rev_q_yoy, of: FLNC, op: ">=", value: 0.2, label: 플루언스 분기 매출 +20% 이상}
+      - {manual: 미국 BESS 설치 GWh 증가, 셀 가동률}
+    warn:
+      - {manual: FEOC 규정 완화 또는 중국산 관세 인하}
+  - id: i6
+    title: 생물보안법이 빅파마 위탁을 한국 CDMO로 옮긴다
+    when: 3Q
+    members: ["207940", TMO, DHR]
+    thesis: 우려기업 명단에 우시가 오르면 2027 신규 수주가 한국으로 옮겨 2028 매출이 됩니다.
+    confirm:
+      - {metric: rev_ttm_yoy, of: "207940", op: ">=", value: 0.15, label: 삼성바이오로직스 매출 TTM +15% 이상}
+      - {manual: 12/18 우려기업 명단, 180일 가이드라인}
+    warn:
+      - {manual: 우시 미포함 또는 유예기간 연장}
+  - id: i7
+    title: 빅파마 기술이전 수익이 한국 바이오로 들어온다
+    when: 3Q
+    members: ["196170", "128940", "226950", "347850"]
+    thesis: 키트루다 SC 전환율이 오르면 알테오젠 로열티가 따라 커집니다. 금리 하락기에 가장 크게 반응하는 묶음입니다.
+    confirm:
+      - {macro: us10y, op: "<", value: 4.5, label: 미국 10년물 4.5% 하회}
+      - {manual: 키트루다 SC 전환율 상승}
+    warn:
+      - {macro: us10y, op: ">=", value: 5.3, label: 미국 10년물 5.3% 이상}
+  - id: i8
+    title: AI 클러스터가 커질수록 광 연결이 먼저 막힌다
+    when: 1~2Q
+    members: [ANET, CIEN, COHR, LITE, GLW, APH]
+    thesis: 서버 수보다 연결 수가 빠르게 늘어 광 트랜시버·광섬유 수요가 CapEx보다 가파르게 증가합니다.
+    confirm:
+      - {metric: rev_ttm_yoy, of: "group:optics", op: ">=", value: 0.2, label: 광·네트워크 6사 매출 TTM 평균 +20% 이상}
+    warn:
+      - {metric: capex_guide_growth, of: "group:hyperscalers", op: "<", value: 0.05, label: 빅테크 CapEx 증가율 5% 미만}
+  - id: i9
+    title: 원전 기자재는 시공보다 먼저 매출이 된다
+    when: 4Q
+    members: ["034020", SMR, CEG]
+    thesis: 체코 주기기 공급이 2027년 11월 시작되고 미국 8기 계약 구조가 정해지면 기자재 발주가 먼저 나옵니다.
+    confirm:
+      - {manual: 미국 8기 사업주·계약 구조 확정}
+    warn:
+      - {manual: 시공 협상 추가 결렬}

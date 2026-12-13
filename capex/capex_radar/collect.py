@@ -1,0 +1,114 @@
+"""공시·매크로 데이터를 받아 저장소에 넣습니다. 한 종목이 실패해도 나머지는 계속합니다."""
+from __future__ import annotations
+
+import os
+from datetime import date
+
+from .config import Config
+from .sources import dart, macro as macro_src, sec
+from .sources.http import Http
+from .store import Store, now
+
+
+def _say(verbose: bool, msg: str) -> None:
+    if verbose:
+        print(msg, flush=True)
+
+
+def collect(cfg: Config, store: Store, sources=("sec", "dart", "macro"), ids: set[str] | None = None, verbose=True) -> dict:
+    run_at = now()
+    cache = cfg.data_dir / "cache"
+    summary = {"run_at": run_at, "ok": 0, "fail": 0, "skipped": [], "errors": []}
+
+    def done(cid, src, ok, msg=""):
+        store.log(run_at, cid, src, "ok" if ok else "fail", msg)
+        summary["ok" if ok else "fail"] += 1
+        if not ok:
+            summary["errors"].append(f"{cid} ({src}): {msg}")
+
+    targets = [c for c in cfg.companies if not ids or c["id"] in ids]
+
+    if "sec" in sources:
+        ua = os.environ.get("SEC_USER_AGENT", "").strip()
+        if not ua or "@" not in ua:
+            summary["skipped"].append("SEC: .env에 SEC_USER_AGENT='이름 이메일'을 넣어야 합니다.")
+        else:
+            http = Http(cache / "sec", user_agent=ua, min_interval=0.12)
+            try:
+                ciks = sec.cik_map(http)
+            except Exception as e:
+                ciks = {}
+                summary["errors"].append(f"SEC 티커 목록 실패: {e}")
+            for c in targets:
+                if c["market"] != "US" or not c.get("ticker"):
+                    continue
+                cik = ciks.get(c["ticker"].upper().replace(".", "-"))
+                if not cik:
+                    done(c["id"], "sec", False, "CIK를 찾지 못함")
+                    continue
+                try:
+                    res = sec.fetch_company(http, cik)
+                    n = sum(store.put_series(c["id"], m, res[m], "SEC") for m in ("revenue", "capex") if m in res)
+                    done(c["id"], "sec", n > 0, "" if n else "매출·CapEx 태그 없음")
+                    _say(verbose, f"  SEC {c['id']:<6} {'OK' if n else '태그 없음'}")
+                except Exception as e:
+                    done(c["id"], "sec", False, str(e))
+                    _say(verbose, f"  SEC {c['id']:<6} 실패: {e}")
+
+    if "dart" in sources:
+        key = os.environ.get("DART_API_KEY", "").strip()
+        if not key:
+            summary["skipped"].append("DART: .env에 DART_API_KEY를 넣어야 합니다 (opendart.fss.or.kr 무료 발급).")
+        else:
+            http = Http(cache / "dart", min_interval=0.1)
+            try:
+                codes = dart.corp_codes(http, key)
+            except Exception as e:
+                codes = {}
+                summary["errors"].append(f"DART 고유번호 목록 실패: {e}")
+            y = date.today().year
+            for c in targets:
+                if c["market"] != "KR":
+                    continue
+                corp = codes.get(c.get("stock_code") or "")
+                if not corp:
+                    done(c["id"], "dart", False, "DART 고유번호를 찾지 못함 (stock_code 확인)")
+                    continue
+                try:
+                    res = dart.fetch_company(http, key, corp, [y - 2, y - 1, y])
+                    n = sum(store.put_series(c["id"], m, res[m], "DART") for m in ("revenue", "capex") if m in res)
+                    done(c["id"], "dart", n > 0, "" if n else "매출·CapEx 계정 없음")
+                    _say(verbose, f"  DART {c['id']:<6} {'OK' if n else '계정 없음'}")
+                except Exception as e:
+                    done(c["id"], "dart", False, str(e))
+                    _say(verbose, f"  DART {c['id']:<6} 실패: {e}")
+
+    if "macro" in sources:
+        http = Http(cache / "macro", min_interval=0.2, ttl_hours=6)
+        ecos_key = os.environ.get("ECOS_API_KEY", "").strip()
+        for ccy, spec in cfg.fx.items():
+            if not spec.get("series"):
+                continue
+            try:
+                got = macro_src.fred_latest(http, spec["series"])
+                if got:
+                    rate = got[1] if spec.get("per_usd", True) else 1 / got[1]
+                    store.put_fx(ccy, got[0], rate)
+            except Exception as e:
+                summary["errors"].append(f"환율 {ccy}: {e}")
+        for m in cfg.macro:
+            try:
+                got = None
+                if m["source"] == "fred":
+                    got = macro_src.fred_latest(http, m["series"])
+                elif m["source"] == "ecos":
+                    if not ecos_key:
+                        summary["skipped"].append(f"ECOS {m['key']}: ECOS_API_KEY 없음")
+                        continue
+                    got = macro_src.ecos_latest(http, ecos_key, m["stat"], m["item"], m.get("cycle", "D"))
+                if got:
+                    store.put_macro(m["key"], got[0], got[1], m["source"].upper())
+                    _say(verbose, f"  매크로 {m['key']:<8} {got[1]} ({got[0]})")
+            except Exception as e:
+                summary["errors"].append(f"매크로 {m['key']}: {e}")
+    return summary

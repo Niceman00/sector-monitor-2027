@@ -6,7 +6,7 @@ on:
   workflow_dispatch:         # Actions 탭에서 수동 실행
   push:
     branches: [main]
-    paths: ["data/**", "*.py", "dashboard_template.html", ".github/workflows/**"]
+    paths: ["data/**", "*.py", "dashboard_template.html", ".github/workflows/**", "capex/capex_radar/**", "capex/config/**"]
 
 permissions:
   contents: write
@@ -42,11 +42,23 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: python run.py --mcap
+      - name: CapEx 레이더 (한·미 108종목) 수집·분석
+        continue-on-error: true
+        timeout-minutes: 30
+        working-directory: capex
+        env:
+          PYTHONUTF8: "1"
+          DART_API_KEY: ${{ secrets.DART_API_KEY }}
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT || format('capex-radar {0}@users.noreply.github.com', github.repository_owner) }}
+        run: |
+          pip install -r requirements.txt
+          python -m capex_radar update --quiet
       - name: 갱신된 데이터·스냅샷 커밋
         run: |
           git config user.name "sector-monitor-bot"
           git config user.email "actions@users.noreply.github.com"
-          for f in data/financials_dart.csv data/market_cap.csv history; do [ -e "$f" ] && git add "$f"; done
+          for f in data/financials_dart.csv data/market_cap.csv history capex/data/radar.db; do [ -e "$f" ] && git add "$f"; done
           git diff --cached --quiet || (git commit -m "data: 자동 갱신 $(date +%F)" && git push)
       - name: 사이트 구성
         run: |
@@ -54,6 +66,11 @@ jobs:
           cp output/dashboard.html site/index.html
           cp output/monitor_*.xlsx site/monitor_latest.xlsx
           touch site/.nojekyll
+          if [ -f capex/reports/latest.html ]; then
+            mkdir -p site/capex
+            cp capex/reports/latest.html site/capex/index.html
+            cp capex/reports/companies.csv capex/reports/summary.md capex/reports/latest.json site/capex/
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

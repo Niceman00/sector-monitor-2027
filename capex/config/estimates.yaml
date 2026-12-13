@@ -1,0 +1,56 @@
+# 공시 API로 얻을 수 없는 회사 가이던스·컨센서스 (단위: 미화 십억 달러, US$B).
+# 실제 실적(매출·CapEx)은 SEC/DART에서 자동으로 받아오고, 여기에는 '앞으로의 숫자'만 적습니다.
+# capex_2026: 2026년 가이던스 또는 실적, capex_2027e: 2027년 가이던스(없으면 컨센서스).
+# basis: fiscal 이면 회계연도 기준(달력연도와 다름)이라 성장률 계산에서 제외합니다.
+estimates:
+  MSFT:
+    capex_2026: 170
+    capex_2027e: 207.6
+    note: 2026년(달력) 약 $170B, 회사 제시 · 2027E 컨센서스(2026-08-05)
+    source: https://www.yieldtheory.app/research/hyperscaler-capex-2027-forecast
+    as_of: '2026-12-12'
+  GOOGL:
+    capex_2026: 200
+    capex_2027e: 284.8
+    note: 2026년 $195~205B(중간값) · 2027E 컨센서스
+    source: https://www.yieldtheory.app/research/hyperscaler-capex-2027-forecast
+    as_of: '2026-12-12'
+  AMZN:
+    capex_2026: 220
+    capex_2027e: 256.5
+    note: 2026년 현금 CapEx 약 $220B · 2027E 컨센서스
+    source: https://www.yieldtheory.app/research/hyperscaler-capex-2027-forecast
+    as_of: '2026-12-12'
+  META:
+    capex_2026: 140
+    capex_2027e: 185.6
+    note: 2026년 $135~145B(중간값) · 2027E 컨센서스
+    source: https://www.yieldtheory.app/research/hyperscaler-capex-2027-forecast
+    as_of: '2026-12-12'
+  ORCL:
+    capex_2027e: 92.5
+    note: FY27(2026.6~2027.5) 가이던스 $90~95B, 달력연도 아님
+    source: https://www.yieldtheory.app/research/hyperscaler-capex-2027-forecast
+    as_of: '2026-12-12'
+    basis: fiscal
+  TSM:
+    capex_2026: 62
+    note: 2026년 $60~64B(중간값), 2026~28 크게 증가 언급
+    source: https://thenextweb.com/news/tsmc-q3-2026-record-profit-prudent-2027
+    as_of: '2026-12-12'
+  MU:
+    capex_2026: 27.4
+    capex_2027e: 50
+    note: FY26(~2026.8) $27.4B · FY27 최소 $50B(정부 지원 차감 순액)
+    source: https://zdnet.co.kr/view/?no=20261002121520
+    as_of: '2026-12-12'
+  005930:
+    capex_2026: 63.9
+    note: 2026년 84.4조원(DS 76.8조) ÷1,320원
+    source: https://www.datasom.co.kr/news/articleView.html?idxno=210578
+    as_of: '2026-12-12'
+  '000660':
+    capex_2026: 36.4
+    note: 2026년 40조원 후반 추정(언론) ÷1,320원 · 2027년 '상당히 증가'
+    source: https://www.datasom.co.kr/news/articleView.html?idxno=210578
+    as_of: '2026-12-12'

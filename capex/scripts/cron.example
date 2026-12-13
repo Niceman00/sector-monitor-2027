@@ -1,0 +1,2 @@
+# macOS·Linux·WSL: crontab -e 에 추가 (매주 월요일 07:10)
+10 7 * * 1 cd /path/to/capex-radar && .venv/bin/python -m capex_radar update --quiet >> data/update.log 2>&1

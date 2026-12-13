@@ -71,3 +71,9 @@ Windows 작업 스케줄러 → 기본 작업 만들기 → 매주 → 프로그
 - 은행 4종목은 매출·CAPEX 지표를 쓰지 않고 연결(조선 RG 등)만 반영합니다.
 - 연결 관계는 공개 정보 기반 판단이며 confidence 열(high/medium/low)로 확신도를 표시했습니다.
 - 투자 판단의 참고 자료이며 매수·매도 권유가 아닙니다.
+
+## 7. CapEx 레이더 (capex/ 폴더, 한·미 108종목)
+빅테크·반도체 CapEx가 공급사 매출로 이어지는 구조를 SEC(미국)·DART(한국) 공시로 추적합니다. 같은 워크플로가 매주 함께 실행해 사이트의 `/capex/`에 게시합니다.
+- 필요한 Secrets: `DART_API_KEY`(공용), `SEC_USER_AGENT`(이름과 이메일, 권장), `ECOS_API_KEY`(선택)
+- 가이던스·컨센서스는 `capex/config/estimates.yaml`, 연결은 `capex/config/links.yaml`에서 고칩니다. 수정해 push하면 사이트가 다시 만들어집니다.
+- 로컬 실행: `capex/setup_and_run.bat` 더블클릭. 자세한 내용은 `capex/README.md`
