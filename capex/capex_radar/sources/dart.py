@@ -62,14 +62,18 @@ def _pick(rows: list[dict], ids: set, names: tuple, sj: tuple) -> dict | None:
     return None
 
 
-def _report(http, key: str, corp: str, year: int, code: str) -> list[dict]:
-    for fs in ("CFS", "OFS"):  # 연결 우선, 없으면 별도
+def _report(http, key: str, corp: str, year: int, code: str, pref: list | None = None) -> list[dict]:
+    """pref: 이 회사에서 앞서 성공한 재무제표 구분(연결/별도)을 기억해 헛 호출을 줄입니다."""
+    order = (pref[0],) if pref else ("CFS", "OFS")  # 연결 우선, 없으면 별도
+    for fs in order:
         try:
             res = http.get(FS_URL, params={"crtfc_key": key, "corp_code": corp, "bsns_year": str(year), "reprt_code": code, "fs_div": fs})
         except FileNotFoundError:
             continue
         status = res.get("status")
         if status == "000":
+            if pref is not None and not pref:
+                pref.append(fs)
             return res.get("list", [])
         if status in ("010", "011", "012", "020", "901"):
             raise RuntimeError(f"DART 오류 {status}: {res.get('message')}")
@@ -108,13 +112,15 @@ def fetch_company(http, key: str, corp: str, years: list[int], done_years: set[i
     """done_years: 이미 네 분기가 모두 저장된 연도. 확정된 과거 보고서는 다시 받지 않습니다.
     누적값을 분기로 나누려면 같은 해의 보고서가 모두 필요하므로 연도 단위로 건너뜁니다."""
     reports = {}
-    for y in years:
+    pref: list = []
+    # 최신 연도부터 받아 연결/별도 구분을 빨리 정함
+    for y in sorted(years, reverse=True):
         if done_years and y in done_years:
             continue
         for code, months in REPORTS:
             if date(y, months, 28) > date.today():
                 continue
-            rows = _report(http, key, corp, y, code)
+            rows = _report(http, key, corp, y, code, pref)
             if rows:
                 reports[(y, months)] = rows
     return entries_from_reports(reports)

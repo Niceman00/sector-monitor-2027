@@ -131,3 +131,10 @@ def test_complete_years_skips_finished_years(tmp_path):
     for m in ("revenue", "capex"):
         st.put_series("X", m, {"currency": "KRW", "tag": "t", "quarters": qs + [{"start": "2025-01-01", "end": "2025-03-31", "val": 1.0}], "annual": []}, "T")
     assert st.complete_years("X") == {2024}
+
+
+def test_treasury_csv_parse():
+    from capex_radar.sources.macro import parse_treasury
+    text = 'Date,"1 Mo","2 Yr","10 Yr","30 Yr"\n12/12/2026,4.3,4.79,4.95,5.10\n12/11/2026,4.3,4.80,4.97,5.12\n'
+    assert parse_treasury(text, "10 Yr") == ("2026-12-12", 4.95)
+    assert parse_treasury(text, "5 Yr") is None

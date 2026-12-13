@@ -40,6 +40,52 @@ def collect(cfg: Config, store: Store, sources=("sec", "dart", "macro"), ids: se
             return True
         return False
 
+    if "macro" in sources:
+        http = Http(cache / "macro", user_agent="Mozilla/5.0 (capex-radar)", min_interval=0.2, ttl_hours=6, timeout=15, retries=1)
+        ecos_key = os.environ.get("ECOS_API_KEY", "").strip()
+        # 환율: FRED → 실패하면 ECB(frankfurter)
+        missing = []
+        for ccy, spec in cfg.fx.items():
+            if not spec.get("series"):
+                continue
+            try:
+                got = macro_src.fred_latest(http, spec["series"])
+                if not got:
+                    raise ValueError("빈 응답")
+                rate = got[1] if spec.get("per_usd", True) else 1 / got[1]
+                store.put_fx(ccy, got[0], rate)
+            except Exception:
+                missing.append(ccy)
+        if missing:
+            alt = macro_src.fx_usd_rates(http, missing)
+            if alt:
+                for ccy, rate in alt[1].items():
+                    store.put_fx(ccy, alt[0], rate)
+                missing = [c for c in missing if c not in alt[1]]
+            if missing:
+                summary["errors"].append(f"환율 {', '.join(missing)}: 받지 못해 기본값 사용")
+        for m in cfg.macro:
+            got, src = None, m["source"].upper()
+            try:
+                if m["source"] == "fred":
+                    try:
+                        got = macro_src.fred_latest(http, m["series"])
+                    except Exception:
+                        got = macro_src.treasury_latest(http, m["series"])  # 금리는 미 재무부 자료로 대체
+                        src = "US Treasury"
+                elif m["source"] == "ecos":
+                    if not ecos_key:
+                        summary["skipped"].append(f"ECOS {m['key']}: ECOS_API_KEY 없음")
+                        continue
+                    got = macro_src.ecos_latest(http, ecos_key, m["stat"], m["item"], m.get("cycle", "D"))
+                if got:
+                    store.put_macro(m["key"], got[0], got[1], src)
+                    _say(verbose, f"  매크로 {m['key']:<8} {got[1]} ({got[0]})")
+                elif m["source"] != "manual":
+                    summary["errors"].append(f"매크로 {m['key']}: 값을 받지 못함")
+            except Exception as e:
+                summary["errors"].append(f"매크로 {m['key']}: {e}")
+
     if "sec" in sources:
         ua = os.environ.get("SEC_USER_AGENT", "").strip()
         if not ua or "@" not in ua:
@@ -102,32 +148,8 @@ def collect(cfg: Config, store: Store, sources=("sec", "dart", "macro"), ids: se
                     done(c["id"], "dart", False, str(e))
                     _say(verbose, f"  DART {c['id']:<6} 실패: {e}")
 
-    if "macro" in sources:
-        http = Http(cache / "macro", min_interval=0.2, ttl_hours=6)
-        ecos_key = os.environ.get("ECOS_API_KEY", "").strip()
-        for ccy, spec in cfg.fx.items():
-            if not spec.get("series"):
-                continue
-            try:
-                got = macro_src.fred_latest(http, spec["series"])
-                if got:
-                    rate = got[1] if spec.get("per_usd", True) else 1 / got[1]
-                    store.put_fx(ccy, got[0], rate)
-            except Exception as e:
-                summary["errors"].append(f"환율 {ccy}: {e}")
-        for m in cfg.macro:
-            try:
-                got = None
-                if m["source"] == "fred":
-                    got = macro_src.fred_latest(http, m["series"])
-                elif m["source"] == "ecos":
-                    if not ecos_key:
-                        summary["skipped"].append(f"ECOS {m['key']}: ECOS_API_KEY 없음")
-                        continue
-                    got = macro_src.ecos_latest(http, ecos_key, m["stat"], m["item"], m.get("cycle", "D"))
-                if got:
-                    store.put_macro(m["key"], got[0], got[1], m["source"].upper())
-                    _say(verbose, f"  매크로 {m['key']:<8} {got[1]} ({got[0]})")
-            except Exception as e:
-                summary["errors"].append(f"매크로 {m['key']}: {e}")
+    for e in summary["errors"][:50]:
+        store.log(run_at, "_run", "summary", "error", e)
+    for e in summary["skipped"]:
+        store.log(run_at, "_run", "summary", "skipped", e)
     return summary
