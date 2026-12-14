@@ -2,7 +2,7 @@ name: 섹터 모니터 갱신·게시
 
 on:
   schedule:
-    - cron: "0 23 * * 0"   # 매주 월요일 08:00 KST
+    - cron: "0 23 * * 5"   # 매주 토요일 08:00 KST (금요일 23:00 UTC)
   workflow_dispatch:         # Actions 탭에서 수동 실행
   push:
     branches: [main]
