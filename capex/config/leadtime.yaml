@@ -1,0 +1,57 @@
+# AI 서버 부품 리드타임 (공급 부족 모니터링)
+#
+# 새 수치가 나오면 snapshots 맨 위에 날짜별 묶음을 하나 더 넣으세요.
+# 예전 묶음은 지우지 않고 두면 그대로 이력이 되고, 페이지에 '직전 대비' 변화와 추이가 표시됩니다.
+#
+# status: 매우 부족 | 부족 | 악화 | 균형 | 완화 중
+# lead: 현재 리드타임(주). 범위면 [48, 56]처럼 적습니다.
+# balanced: 수급이 균형일 때의 리드타임(주). 범위면 [16, 20].
+# related: 이 부품과 연결된 종목 id (universe.yaml의 id). 없으면 비워 둡니다.
+
+snapshots:
+  - date: 2026-12-14
+    source: TrendForce
+    title: "AI 서버 부품 리드타임 점검: HDD 50주·ABF 최대 56주… MLCC도 공급 부족"
+    items:
+      - item: HDD
+        status: 매우 부족
+        lead: 50
+        balanced: 16
+        note: 공급 확대는 2028년 전망
+        related: [STX, WDC]
+      - item: ABF 기판
+        status: 매우 부족
+        lead: [48, 56]
+        balanced: 12
+        note: 수율 하락·더딘 증설로 2027년까지 타이트 가능성
+        related: ['353200', '009150']
+      - item: MLCC
+        status: 매우 부족
+        lead: 40
+        balanced: 12
+        note: 야게오 중·고용량 가격 30% 이상 인상, 무라타는 동결
+        related: ['009150']
+      - item: CPU
+        status: 부족
+        lead: 25
+        balanced: [16, 20]
+        note: x86 서버 CPU, 2027년까지 타이트 전망
+        related: [INTC, AMD]
+      - item: DRAM
+        status: 부족
+        lead: 15
+        balanced: 8
+        note: 연말 재고 조정으로 공급사 재고는 일시 증가 전망
+        related: ['000660', '005930', MU]
+      - item: 낸드(eSSD)
+        status: 완화 중
+        lead: 12
+        balanced: 8
+        note: 1Q27 균형 수준 복귀 전망
+        related: [SNDK, '000660', '005930']
+      - item: GPU
+        status: 균형
+        lead: [30, 40]
+        balanced: [30, 40]
+        note: 수출 규제, 엔비디아(NVDA) 리스 모델 전환 계획 등으로 공급 부담 완화 가능성
+        related: [NVDA, AMD]

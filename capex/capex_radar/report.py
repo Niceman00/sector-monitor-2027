@@ -71,5 +71,9 @@ def summary_md(p: dict) -> str:
     L += [f"- {x['name']}: 물려받는 CapEx {pct(x['upstream_growth'])} vs 매출 {pct(x['rev_ttm_yoy'])}" for x in d["ahead"]] or ["- 해당 없음"]
     L += ["", "## 매크로", "| 지표 | 값 | 기준일 | 상태 |", "|---|---|---|---|"]
     L += [f"| {m['name']} | {'—' if m['value'] is None else m['value']} {m['unit']} | {m['date']} | {m['state']} |" for m in p["macro"]]
+    lt = p.get("leadtime") or {}
+    if lt.get("items"):
+        L += ["", f"## AI 서버 부품 리드타임 ({lt['source']}, {lt['date']})", "| 부품 | 상태 | 현재 | 균형 | 요약 |", "|---|---|---|---|---|"]
+        L += [f"| {i['item']} | {i['status']} | {i['lead_label']} | {i['balanced_label']} | {i['note']} |" for i in lt["items"]]
     L += ["", "> 공시 실적은 SEC·DART 원자료, 2026/2027E CapEx는 config/estimates.yaml의 가이던스·컨센서스입니다. 투자 권유가 아닙니다."]
     return "\n".join(L) + "\n"

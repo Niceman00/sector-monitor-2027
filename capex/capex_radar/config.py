@@ -44,6 +44,7 @@ class Config:
     estimates: dict[str, dict]
     macro: list[dict]
     fx: dict[str, dict]
+    leadtime: list[dict] = field(default_factory=list)
     data_dir: Path = field(default_factory=lambda: ROOT / "data")
     report_dir: Path = field(default_factory=lambda: ROOT / "reports")
 
@@ -87,7 +88,8 @@ def load_config(config_dir: Path | None = None) -> Config:
         ideas.append(i)
     est = {norm_id(k): v for k, v in (_yaml("estimates.yaml", config_dir).get("estimates") or {}).items()}
     mac = _yaml("macro.yaml", config_dir)
-    cfg = Config(companies, groups, links, ideas, est, mac.get("macro", []), mac.get("fx", {}))
+    lt = _yaml("leadtime.yaml", config_dir) if (config_dir / "leadtime.yaml").exists() else {}
+    cfg = Config(companies, groups, links, ideas, est, mac.get("macro", []), mac.get("fx", {}), lt.get("snapshots") or [])
     _validate(cfg)
     return cfg
 

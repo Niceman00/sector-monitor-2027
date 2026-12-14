@@ -1,6 +1,7 @@
 """수집된 데이터를 한 번에 분석해 보고서용 결과(payload)를 만듭니다."""
 from __future__ import annotations
 
+from . import leadtime
 from .config import Config
 from .graph import upstream
 from .ideas import diff, discover, evaluate, macro_state
@@ -50,6 +51,7 @@ def analyze(cfg: Config, store: Store, fetch_summary: dict | None = None) -> dic
         "companies": sorted(rows.values(), key=lambda r: (r["layer"] or 9, r["market"], r["name"])),
         "links": cfg.links, "ideas": ideas, "macro": macro, "discover": discover(rows),
         "fetch": fetch_summary or {},
+        "leadtime": leadtime.build(cfg.leadtime, set(cfg.by_id), {c["id"]: c["name"] for c in cfg.companies}),
     }
     payload["changes"] = diff(store.last_snapshot(), payload)
     return payload

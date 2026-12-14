@@ -62,6 +62,9 @@ table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{color:var(--muted);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
+.lt td{vertical-align:middle}.lt .ratio{display:flex;align-items:center;gap:8px;min-width:150px}.lt .rb{height:10px;border-radius:3px;background:var(--bad);flex:none}
+.lt .rb.good{background:var(--ok)}.lt .rb.up{background:var(--up)}.lt .rb.warn{background:var(--warn)}.up{color:var(--up)}
+.lt .chips{margin-top:0}.lt .chg{white-space:nowrap}
 details{font-size:14px}summary{cursor:pointer;font-weight:600}
 </style>
 </head>
@@ -74,6 +77,12 @@ details{font-size:14px}summary{cursor:pointer;font-weight:600}
   <div class="meta" id="meta"></div>
 </header>
 <section class="kpis" id="kpis"></section>
+<section id="lt-sec" hidden>
+  <h2>AI 서버 부품 공급 부족 모니터링</h2>
+  <p class="sub" id="lt-sub"></p>
+  <div class="tw"><table class="lt"><thead><tr><th>부품</th><th>상태</th><th class="n">현재 리드타임</th><th class="n">균형 리드타임</th><th>균형 대비</th><th>요약</th><th>관련 종목</th><th id="lt-chg-h">직전 대비</th></tr></thead><tbody id="lt"></tbody></table></div>
+  <p class="kn" id="lt-foot"></p>
+</section>
 <section><h2>지난 실행 대비 바뀐 점</h2><ul class="changes" id="changes"></ul></section>
 <section>
   <h2>돈의 흐름 지도</h2>
@@ -285,6 +294,37 @@ for (const m of P.macro) {
   r.append(el('td', {}, m.name), el('td', {class: 'n'}, m.value == null ? '—' : `${m.value.toLocaleString()} ${m.unit}`), el('td', {class: 'n'}, m.warn == null ? '—' : `${m.warn} ${m.unit}`));
   const s = el('td'); s.append(el('span', {class: 'badge ' + c}, m.state)); r.append(s, el('td', {}, m.why), el('td', {class: 'kn'}, `${m.date} · ${m.source}`));
   $('macro').append(r);
+}
+// 부품 리드타임
+const LT = P.leadtime || {};
+if (LT.items && LT.items.length) {
+  $('lt-sec').hidden = false;
+  $('lt-sub').textContent = `리드타임은 주문해서 받기까지 걸리는 기간입니다. 수급이 균형일 때보다 길수록 공급이 빠듯합니다. 출처 ${LT.source} · 기준일 ${LT.date}` + (LT.prev_date ? ` · 직전 점검 ${LT.prev_date}` : '');
+  const maxR = Math.max(...LT.items.map(i => i.ratio || 0), 1);
+  const hasPrev = !!LT.prev_date;
+  if (!hasPrev) $('lt-chg-h').remove();
+  for (const it of LT.items) {
+    const r = el('tr'); r.style.cursor = 'default';
+    const st = el('td'); st.append(el('span', {class: 'badge ' + it.tone}, it.status));
+    const ra = el('td'); const box = el('div', {class: 'ratio'});
+    if (it.ratio != null) { const b = el('span', {class: 'rb ' + it.tone}); b.style.width = Math.round(110 * it.ratio / maxR) + 'px'; box.append(b, el('span', {class: 'n'}, it.ratio.toFixed(1) + '배')); } else box.append(el('span', {class: 'muted'}, '—'));
+    ra.append(box);
+    const rel = el('td'); const ch = el('div', {class: 'chips'});
+    for (const c of it.related) { const b = el('button', {type: 'button', class: 'chip'}, c.name); b.onclick = () => select(c.id); ch.append(b); }
+    rel.append(ch);
+    r.append(el('td', {}, it.item), st, el('td', {class: 'n'}, it.lead_label), el('td', {class: 'n'}, it.balanced_label), ra, el('td', {}, it.note), rel);
+    if (hasPrev) {
+      const parts = [];
+      if (it.prev_status && it.prev_status !== it.status) parts.push(`${it.prev_status} → ${it.status}`);
+      if (it.lead_change != null) parts.push(it.lead_change === 0 ? '리드타임 변화 없음' : `리드타임 ${it.lead_change > 0 ? '+' : ''}${it.lead_change}주`);
+      if (!it.prev_status && it.lead_change == null) parts.push('신규');
+      const td = el('td', {class: 'chg ' + (it.lead_change > 0 ? 'bad' : it.lead_change < 0 ? 'good' : 'muted')}, parts.join(' · '));
+      if (it.history.length > 1) td.append(el('div', {class: 'kn'}, it.history.map(h => h.lead == null ? '—' : h.lead + '주').join(' → ')));
+      r.append(td);
+    }
+    $('lt').append(r);
+  }
+  $('lt-foot').textContent = `점검 ${LT.n_snapshots}회 기록 · 새 수치는 capex/config/leadtime.yaml 맨 위에 날짜별로 추가하면 다음 갱신 때 반영됩니다.` + (LT.warnings && LT.warnings.length ? ' · ' + LT.warnings.join(' / ') : '');
 }
 const errs = (P.fetch.errors || []).length + (P.fetch.skipped || []).length;
 $('foot').textContent = errs ? `수집 메모: ${[...(P.fetch.skipped || []), ...(P.fetch.errors || []).slice(0, 8)].join(' / ')}` : '';
