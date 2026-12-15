@@ -732,8 +732,8 @@ companies:
   market: KR
   theme: 바이오
   layer: 0
-  stock_code: null
-  note: 종목코드 확인 후 stock_code 입력 필요. InnoLAMP, 제2 GMP 공장
+  stock_code: '456160'
+  note: InnoLAMP, 제2 GMP 공장
 - id: 028300
   name: HLB
   market: KR
