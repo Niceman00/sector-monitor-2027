@@ -66,6 +66,14 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 .lt .rb.good{background:var(--ok)}.lt .rb.up{background:var(--up)}.lt .rb.warn{background:var(--warn)}.up{color:var(--up)}
 .lt .chips{margin-top:0}.lt .chg{white-space:nowrap}
 details{font-size:14px}summary{cursor:pointer;font-weight:600}
+.idea:has(details.dt[open]){grid-column:1/-1}
+.nx{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--up);background:var(--bg);font-size:13px;border-radius:0 6px 6px 0}
+details.dt{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}details.dt>summary{font-size:13px;color:var(--up)}
+.dsec{margin:10px 0 0}.dsec h4{margin:0 0 4px;font-size:13px}
+.vw{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}.vw div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}.vw b{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+.dtab{font-size:13px}.dtab tbody tr{cursor:default}.dtab th{cursor:default}.dtab td.src,.dtab .per{color:var(--muted);font-size:12px}
+.dtab tr.past{opacity:.45}.dir{font-weight:700;white-space:nowrap}
+.note{font-size:12px;color:var(--muted);margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -248,6 +256,51 @@ function rank(id, rows) {
 rank('lagging', P.discover.lagging); rank('ahead', P.discover.ahead);
 
 // 아이디어
+
+function dtable(cols, rows) {
+  const w = el('div', {class: 'tw'}), t = el('table', {class: 'dtab'}), th = el('tr');
+  for (const c of cols) th.append(el('th', {}, c));
+  const thead = el('thead'); thead.append(th); const tb = el('tbody');
+  for (const r of rows) tb.append(r);
+  t.append(thead, tb); w.append(t); return w;
+}
+function ideaDetail(d) {
+  const today = new Date().toISOString().slice(0, 10);
+  const ev = (d.events || []).slice().sort((a, b) => a.d < b.d ? -1 : 1);
+  const next = ev.find(e => e.d >= today);
+  const out = [];
+  if (next) out.push(el('div', {class: 'nx'}, `다음 확인: ${next.date} · ${next.what}`));
+  const box = el('details', {class: 'dt'});
+  box.append(el('summary', {}, '시장 시각 · 근거 · 이벤트 · 사업부 실적 펼쳐 보기'));
+  const sec = (title) => { const s = el('div', {class: 'dsec'}); s.append(el('h4', {}, title)); box.append(s); return s; };
+  if (d.view) {
+    const s = sec('1. 시장 시각'), g = el('div', {class: 'vw'});
+    for (const [k, lab] of [['y2027', '2027년'], ['y2028', '2028년'], ['bull', '강세 쪽 근거'], ['bear', '약세 쪽 근거']]) if (d.view[k]) { const c = el('div'); c.append(el('b', {}, lab), document.createTextNode(d.view[k])); g.append(c); }
+    s.append(g);
+  }
+  if ((d.evidence || []).length) {
+    const s = sec('2. 시각을 뒷받침하는 근거');
+    s.append(dtable(['항목', '수치', '출처'], d.evidence.map(e => { const tr = el('tr'); tr.append(el('td', {}, e.k), el('td', {}, e.v), el('td', {class: 'src'}, e.src || '')); return tr; })));
+  }
+  if (ev.length) {
+    const s = sec('3. 확인할 이벤트와 시장 예상치');
+    if (d.watch) s.append(el('p', {class: 'note'}, `시장이 보는 것: ${d.watch}`));
+    s.append(dtable(['날짜', '이벤트', '시장 예상치 · 볼 지표'], ev.map(e => { const tr = el('tr', e.d < today ? {class: 'past'} : {}); tr.append(el('td', {style: 'white-space:nowrap'}, e.date), el('td', {}, e.what), el('td', {}, e.watch || '')); return tr; })));
+  }
+  if ((d.companies || []).length) {
+    const s = sec('4. 글로벌 기업 사업부별 실적과 전망');
+    const DIR = {up: ['↑ 상승', 'good'], flat: ['→ 보합', 'muted'], down: ['↓ 하락', 'bad']};
+    s.append(dtable(['기업 · 사업부', '매출', '이익', '전망', '이유'], d.companies.map(c => {
+      const tr = el('tr'), n = el('td'); n.append(el('b', {}, c.co), el('br'), document.createTextNode(c.seg));
+      if (c.period) { n.append(el('br'), el('span', {class: 'per'}, c.period)); }
+      const [dl, dc] = DIR[c.dir] || ['?', 'muted'];
+      tr.append(n, el('td', {}, c.rev), el('td', {}, c.op), el('td', {class: 'dir ' + dc}, dl), el('td', {}, c.why || '')); return tr;
+    })));
+    if (d.seg_note) s.append(el('p', {class: 'note'}, d.seg_note));
+  }
+  box.append(el('p', {class: 'note'}, `정리 기준일 ${d.as_of}. 확인 못 한 수치는 (미확인), 계산·추론은 (추정)·(추론)으로 표시했습니다.`));
+  out.push(box); return out;
+}
 for (const i of P.ideas) {
   const card = el('article', {class: 'card idea'});
   const color = i.status === '강화' ? 'good' : i.status === '경고' ? 'bad' : 'muted';
@@ -260,7 +313,9 @@ for (const i of P.ideas) {
   }
   const chips = el('div', {class: 'chips'});
   for (const m of i.members) { const b = el('button', {type: 'button', class: 'chip'}, (C.get(m) || {}).name || m); b.onclick = () => select(m); chips.append(b); }
-  card.append(ul, chips); $('ideas').append(card);
+  card.append(ul, chips);
+  if (i.detail) card.append(...ideaDetail(i.detail));
+  $('ideas').append(card);
 }
 
 // 표

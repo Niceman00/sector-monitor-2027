@@ -59,7 +59,7 @@ def evaluate(cfg: Config, rows: dict, macro: dict) -> list[dict]:
             status = "관찰"
         ug = [rows[m]["upstream_growth"] for m in idea["members"] if m in rows and rows[m]["upstream_growth"] is not None]
         out.append({**{k: idea.get(k) for k in ("id", "title", "when", "thesis", "members")}, "status": status, "checks": checks,
-                    "avg_upstream_growth": sum(ug) / len(ug) if ug else None})
+                    "avg_upstream_growth": sum(ug) / len(ug) if ug else None, "detail": idea.get("detail")})
     return out
 
 

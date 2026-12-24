@@ -86,6 +86,15 @@ def load_config(config_dir: Path | None = None) -> Config:
                 rules.append(r)
             i[key] = rules
         ideas.append(i)
+    if (config_dir / "idea_details.yaml").exists():
+        det = _yaml("idea_details.yaml", config_dir) or {}
+        by_id = {i["id"]: i for i in ideas}
+        for k, d in (det.get("details") or {}).items():
+            if k not in by_id:
+                raise ValueError(f"설정 오류\n- idea_details.yaml: 알 수 없는 아이디어 {k}")
+            for e in d.get("events") or []:
+                e["d"] = str(e.get("d", ""))
+            by_id[k]["detail"] = {**d, "as_of": str(det.get("as_of", ""))}
     est = {norm_id(k): v for k, v in (_yaml("estimates.yaml", config_dir).get("estimates") or {}).items()}
     mac = _yaml("macro.yaml", config_dir)
     lt = _yaml("leadtime.yaml", config_dir) if (config_dir / "leadtime.yaml").exists() else {}

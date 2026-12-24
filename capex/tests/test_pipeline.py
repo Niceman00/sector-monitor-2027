@@ -138,3 +138,21 @@ def test_treasury_csv_parse():
     text = 'Date,"1 Mo","2 Yr","10 Yr","30 Yr"\n12/12/2026,4.3,4.79,4.95,5.10\n12/11/2026,4.3,4.80,4.97,5.12\n'
     assert parse_treasury(text, "10 Yr") == ("2026-12-12", 4.95)
     assert parse_treasury(text, "5 Yr") is None
+
+
+def test_idea_details_load_and_validate(tmp_path):
+    import shutil
+    cfg = load_config()
+    with_detail = [i for i in cfg.ideas if i.get("detail")]
+    assert with_detail, "idea_details.yaml 내용이 아이디어에 붙어야 합니다"
+    for i in with_detail:
+        d = i["detail"]
+        for c in d.get("companies") or []:
+            assert c["dir"] in ("up", "flat", "down"), (i["id"], c)
+        for e in d.get("events") or []:
+            assert len(e["d"]) == 10 and e["d"][4] == "-", (i["id"], e)
+    bad = tmp_path / "config"
+    shutil.copytree(load_config.__globals__["ROOT"] / "config", bad)
+    (bad / "idea_details.yaml").write_text('details:\n  zz: {view: {y2027: "x"}}\n', encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_config(bad)
