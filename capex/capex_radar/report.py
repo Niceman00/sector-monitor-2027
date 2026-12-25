@@ -13,7 +13,9 @@ def pct(v):
 
 
 def usd(v):
-    return "—" if v is None else f"${v:,.1f}B"
+    if v is None:
+        return "—"
+    return f"${v * 1000:,.1f}M" if v and abs(v) < 0.1 else f"${v:,.1f}B"
 
 
 def write_all(payload: dict, out_dir: Path) -> dict[str, Path]:

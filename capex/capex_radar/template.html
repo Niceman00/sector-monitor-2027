@@ -136,7 +136,7 @@ const COLS = ['수요 · CapEx 지출','칩 · 메모리 · 파운드리','장�
 const S = {sel: null, q: '', mkt: '', theme: '', stat: '', sort: 'layer', dir: 1};
 const $ = id => document.getElementById(id);
 const pct = v => v == null ? '—' : (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
-const usd = v => v == null ? '—' : '$' + v.toLocaleString('en-US', {maximumFractionDigits: 1, minimumFractionDigits: 1}) + 'B';
+const usd = v => v == null ? '—' : (v !== 0 && Math.abs(v) < 0.1) ? '$' + (v * 1000).toLocaleString('en-US', {maximumFractionDigits: 1, minimumFractionDigits: 1}) + 'M' : '$' + v.toLocaleString('en-US', {maximumFractionDigits: 1, minimumFractionDigits: 1}) + 'B';
 const el = (t, a = {}, txt) => { const e = document.createElement(t); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
 const cls = v => v == null ? 'muted' : v >= 0 ? 'good' : 'bad';
 
@@ -203,7 +203,7 @@ function spark(qs) {
   const pts = qs.map((q, i) => `${x(i)},${y(q.usd_b)}`).join(' ');
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('class', 'spark'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', '최근 분기 매출 추이');
-  s.innerHTML = `<polyline points="${pts}" fill="none" stroke="var(--up)" stroke-width="2"/>` + qs.map((q, i) => `<circle cx="${x(i)}" cy="${y(q.usd_b)}" r="2.5" fill="var(--up)"><title>${q.end} $${q.usd_b}B</title></circle>`).join('');
+  s.innerHTML = `<polyline points="${pts}" fill="none" stroke="var(--up)" stroke-width="2"/>` + qs.map((q, i) => `<circle cx="${x(i)}" cy="${y(q.usd_b)}" r="2.5" fill="var(--up)"><title>${q.end} ${usd(q.usd_b)}</title></circle>`).join('');
   return s;
 }
 function drawDetail() {
